@@ -11,6 +11,8 @@ export default function RootLayout() {
           <Stack.Screen name="verify" options={{ title: 'Your details' }} />
           <Stack.Screen name="property/new" options={{ title: 'Add a property' }} />
           <Stack.Screen name="property/[id]" options={{ title: 'Property' }} />
+          <Stack.Screen name="approvals" options={{ title: 'Waiting for you' }} />
+          <Stack.Screen name="quote/[id]" options={{ title: 'Repair quote' }} />
         </Stack>
       </AppShell>
       <StatusBar style="dark" />

@@ -8,18 +8,21 @@ export default function Home() {
   const profile = useProfile();
   const [verification, setVerification] = useState<OwnerVerification | null>(null);
   const [homes, setHomes] = useState<PropertyRow[] | null>(null);
+  const [waiting, setWaiting] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     const db = getSupabase();
-    const [v, p] = await Promise.all([
+    const [v, p, w] = await Promise.all([
       db.from('owner_verification').select('*').eq('owner_id', profile.id).maybeSingle(),
       db
         .from('properties')
         .select('*, manager:profiles!properties_manager_id_fkey(full_name, phone)')
         .eq('owner_id', profile.id)
         .order('created_at', { ascending: false }),
+      db.from('quotes').select('*', { count: 'exact', head: true }).eq('status', 'sent'),
     ]);
+    setWaiting(w.count ?? 0);
     setVerification(v.data as OwnerVerification | null);
     setHomes((p.data as unknown as PropertyRow[]) ?? []);
   }, [profile.id]);
@@ -53,6 +56,17 @@ export default function Home() {
                   ? 'Your ID and PAN are with our office. This usually takes a day.'
                   : 'Add your name, country and time zone, and upload your ID and PAN.'}
             </Text>
+          </Card>
+        </Pressable>
+      )}
+
+      {waiting > 0 && (
+        <Pressable onPress={() => router.push('/approvals')} accessibilityRole="button">
+          <Card tone="warn">
+            <Text style={s.cardTitle}>
+              {waiting === 1 ? '1 repair is waiting for your approval' : `${waiting} repairs are waiting for your approval`}
+            </Text>
+            <Text style={s.muted}>Nothing starts until you approve.</Text>
           </Card>
         </Pressable>
       )}
