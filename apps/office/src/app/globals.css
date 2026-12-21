@@ -14,3 +14,34 @@ button { padding: 10px 14px; border: 0; border-radius: 8px; background: var(--ac
 .tile { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
 .tile-value { font-size: 32px; font-weight: 700; }
 .tile-label { color: var(--muted); margin-top: 4px; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h2 { margin-top: 32px; font-size: 18px; }
+.muted { color: var(--muted); }
+.warn { color: #b25e00; }
+.good { color: #1e7d32; }
+.nav { background: #fff; border-bottom: 1px solid var(--line); }
+.nav-inner { max-width: 1100px; margin: 0 auto; padding: 12px 24px; display: flex; gap: 20px; align-items: center; }
+.nav-inner a { color: var(--ink); }
+.nav-inner a.active { color: var(--accent); font-weight: 600; }
+.spacer { flex: 1; }
+a.tile { color: var(--ink); text-decoration: none; }
+a.tile:hover { border-color: var(--accent); }
+.filters { display: flex; gap: 8px; margin: 16px 0; flex-wrap: wrap; }
+.chip { background: #fff; color: var(--ink); border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; font-size: 14px; }
+.chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
+th { background: #f3f4f6; font-weight: 600; }
+select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; background: #fff; }
+.facts { display: grid; grid-template-columns: 160px 1fr; gap: 8px 16px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.list { padding-left: 18px; line-height: 1.8; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; max-width: 560px; }
+button.secondary { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+button:disabled { opacity: 0.5; cursor: default; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #eee; }
+.badge.verified { background: #e3f4e6; color: #1e7d32; }
+.badge.in_review { background: #fff4e0; color: #b25e00; }
+.badge.documents_needed { background: #f1f1f1; color: #555; }
