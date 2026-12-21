@@ -27,3 +27,26 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm --filter @nri/office build
+
+  bundle:
+    name: Bundle mobile apps
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [owner, tenant, field]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Bundle ${{ matrix.app }} for Android
+        working-directory: apps/${{ matrix.app }}
+        env:
+          CI: '1'
+          EXPO_OFFLINE: '1'
+          EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+        run: npx expo export --platform android --output-dir /tmp/bundle

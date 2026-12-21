@@ -72,4 +72,30 @@ select test.ok((select count(*) from public.notifications where kind = 'repair_d
                  and link = '/repair/40000000-0000-0000-0000-000000000031') = 1,
                'the tenant hears the repair is finished');
 
+-- The field app's quote flow: edit a draft's lines, then send.
+select test.act_as('00000000-0000-0000-0000-00000000000e');
+insert into public.repair_requests (id, property_id, category, description)
+values ('40000000-0000-0000-0000-000000000032', '10000000-0000-0000-0000-000000000001', 'plumbing', 'Flush leaking');
+insert into public.quotes (id, repair_request_id, property_id, vendor_id)
+values ('50000000-0000-0000-0000-000000000032', '40000000-0000-0000-0000-000000000032',
+        '10000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001');
+insert into public.quote_lines (quote_id, description, unit_rate_inr)
+values ('50000000-0000-0000-0000-000000000032', 'Old line', 999);
+delete from public.quote_lines where quote_id = '50000000-0000-0000-0000-000000000032';
+insert into public.quote_lines (quote_id, description, quantity, unit_rate_inr)
+values ('50000000-0000-0000-0000-000000000032', 'Replace flush valve', 1, 550);
+update public.quotes set note = 'Valve is cracked' where id = '50000000-0000-0000-0000-000000000032';
+select public.send_quote('50000000-0000-0000-0000-000000000032');
+select test.ok((select total_inr from public.quotes where id = '50000000-0000-0000-0000-000000000032') = 550,
+               'a manager edits a draft quote''s lines before sending');
+
+-- A tenant attaches photos only to their own home's repairs.
+select test.act_as('00000000-0000-0000-0000-00000000000c');
+insert into public.photos (property_id, repair_request_id, phase, storage_path, taken_at)
+values ('10000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000032', 'before',
+        '10000000-0000-0000-0000-000000000001/repairs/x/tenant.jpg', now());
+select test.fails($$insert into public.photos (property_id, phase, storage_path, taken_at)
+                    values ('10000000-0000-0000-0000-000000000001', 'general', 'x.jpg', now())$$,
+                  'row-level security', 'a tenant cannot add general photos of the home');
+
 \echo 'Repair tests passed.'
