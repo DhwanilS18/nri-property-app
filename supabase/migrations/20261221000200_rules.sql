@@ -280,10 +280,12 @@ begin
   returning * into a;
 
   if p_decision <> 'question' then
+    perform set_config('app.application_rpc', 'on', true);
     update public.applications
        set status = case p_decision when 'approved' then 'approved'::public.application_status
                                     else 'rejected'::public.application_status end
      where id = app.id;
+    perform set_config('app.application_rpc', 'off', true);
   end if;
   return a;
 end $$;
