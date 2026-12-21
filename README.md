@@ -85,7 +85,9 @@ office app's Team page.
 2. **Scheduled jobs** (added by the migrations where pg_cron exists):
    inspections daily at 06:00 IST, the rent cycle at 09:00 IST, fee invoices on
    the 1st of each month.
-3. **Store builds.** In each app folder: `npx eas-cli@latest build --profile production`,
+3. **Pilot homes.** `npx supabase functions deploy import-homes`, then load the
+   pilot sheet (saved as CSV) on the office app's Import page.
+4. **Store builds.** In each app folder: `npx eas-cli@latest build --profile production`,
    then `npx eas-cli@latest submit`. Use `--profile preview` for test phones.
 
 ## Placeholders to replace

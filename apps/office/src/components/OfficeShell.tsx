@@ -24,6 +24,7 @@ const NAV = [
   { href: '/quotes', label: 'Quotes' },
   { href: '/vendors', label: 'Vendors' },
   { href: '/team', label: 'Team' },
+  { href: '/import', label: 'Import' },
 ];
 
 /** Signs office staff in and wraps every page with the navigation bar. */
