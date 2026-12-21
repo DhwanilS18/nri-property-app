@@ -30,3 +30,7 @@ for f in "$ROOT"/supabase/tests/[1-9]*.sql; do
   echo "test: $(basename "$f")"
   "${PSQL[@]}" -f "$f" 2>&1 | sed -e 's/^psql:[^ ]* NOTICE:  /  /'
 done
+
+# The demo seed must load on top of the migrations (rolled back afterwards).
+echo "seed: supabase/seed.sql"
+"${PSQL[@]}" -c 'begin' -f "$ROOT/supabase/seed.sql" -c 'rollback'

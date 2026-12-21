@@ -68,3 +68,10 @@ select test.fails($$update public.invoices set payment_url = 'http://insecure.ex
                   'check constraint', 'payment links must be https');
 
 \echo 'TDS and payment link tests passed.'
+
+-- Phones from Supabase Auth arrive without '+'; profiles keep E.164.
+reset role;
+insert into auth.users (id, phone, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000f9', '14165550199', '{"full_name":"Plus Test"}');
+select test.ok((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000f9') = '+14165550199',
+               'phones are stored with their + in profiles');

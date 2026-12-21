@@ -16,9 +16,16 @@ grant usage on schema auth to anon, authenticated, service_role;
 
 create table auth.users (
   id uuid primary key,
+  instance_id uuid,
+  aud text,
+  role text,
   email text,
   phone text,
-  raw_user_meta_data jsonb
+  email_confirmed_at timestamptz,
+  phone_confirmed_at timestamptz,
+  raw_user_meta_data jsonb,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
 );
 
 create or replace function auth.uid() returns uuid language sql stable as $$

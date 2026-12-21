@@ -54,6 +54,13 @@ npx supabase db push
 
 Phone OTP sign-in needs an SMS provider (MSG91) configured in Supabase Auth.
 
+For a test project, `supabase/seed.sql` loads demo data: an owner in Toronto
+with three homes (rented, listed, just added), a tenant, a field manager, an
+office admin, this month's rent, a repair quote waiting for approval, a
+listing with a lead and a message. Add the four phone numbers at the top of
+that file as test numbers with a fixed code in Supabase Auth to sign in as
+each of them. Never load it into the live project.
+
 The first admin is set once in the Supabase SQL editor, after they sign in:
 
 ```sql
