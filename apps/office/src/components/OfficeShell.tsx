@@ -15,6 +15,7 @@ const NAV = [
   { href: '/', label: 'Dashboard' },
   { href: '/owners', label: 'Owners' },
   { href: '/properties', label: 'Properties' },
+  { href: '/leads', label: 'Leads' },
   { href: '/tenants', label: 'Tenants' },
   { href: '/compliance', label: 'Compliance' },
   { href: '/rent', label: 'Rent' },

@@ -14,6 +14,7 @@ export default function RootLayout() {
           <Stack.Screen name="inspection/[id]" options={{ title: 'Inspection' }} />
           <Stack.Screen name="keys/[propertyId]" options={{ title: 'Keys' }} />
           <Stack.Screen name="moveout/[id]" options={{ title: 'Move-out and deposit' }} />
+          <Stack.Screen name="showing/[id]" options={{ title: 'Showing' }} />
           <Stack.Screen name="chat/index" options={{ title: 'Owner messages' }} />
           <Stack.Screen name="chat/[ownerId]" options={{ title: 'Owner' }} />
         </Stack>

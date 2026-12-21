@@ -138,10 +138,9 @@ export default function Today() {
               </Text>
             </Card>
           );
-          return j.type === 'showing' ? (
-            <Pressable key={j.id}>{body}</Pressable>
-          ) : (
-            <Link key={j.id} href={j.type === 'vendor_job' ? `/job/${j.id}` : `/inspection/${j.id}`} asChild>
+          const href = j.type === 'vendor_job' ? `/job/${j.id}` : j.type === 'showing' ? `/showing/${j.id}` : `/inspection/${j.id}`;
+          return (
+            <Link key={j.id} href={href as never} asChild>
               <Pressable accessibilityRole="button">{body}</Pressable>
             </Link>
           );
