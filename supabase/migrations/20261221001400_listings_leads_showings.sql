@@ -65,9 +65,9 @@ begin
     raise exception 'Only the office or the manager can book showings' using errcode = '42501';
   end if;
   select * into p from public.properties where id = l.property_id;
-  insert into public.jobs (property_id, type, assignee_id, due_on, scheduled_at, lead_id, notes)
-  values (l.property_id, 'showing', p.manager_id, (p_at at time zone 'Asia/Kolkata')::date, p_at, l.id,
-          'Showing for ' || l.name || ', ' || l.phone)
+  -- The lead's name and phone stay on the lead: owners can read jobs, not leads.
+  insert into public.jobs (property_id, type, assignee_id, due_on, scheduled_at, lead_id)
+  values (l.property_id, 'showing', p.manager_id, (p_at at time zone 'Asia/Kolkata')::date, p_at, l.id)
   returning * into j;
   update public.leads set status = 'showing_booked' where id = l.id;
   if p.manager_id is distinct from auth.uid() then

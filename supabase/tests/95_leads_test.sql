@@ -85,3 +85,6 @@ select test.ok((select count(*) from public.profiles where id = '00000000-0000-0
                'a field manager does not see tenants of homes they do not manage');
 select test.ok((select count(*) from public.profiles where id = '00000000-0000-0000-0000-00000000000f') = 1,
                'a field manager sees the office staff');
+select test.act_as('00000000-0000-0000-0000-00000000000b');
+select test.ok((select count(*) from public.jobs where type = 'showing' and coalesce(notes, '') like '%+91981110%') = 0,
+               'the owner does not see a lead''s phone on the showing');
