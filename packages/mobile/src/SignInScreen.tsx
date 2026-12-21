@@ -7,10 +7,12 @@ interface Props {
   appTitle: string;
   /** Extra sign-up data, e.g. { role: 'tenant' } for the tenant app. */
   signUpData?: Record<string, string>;
+  /** A sample number in the format we expect. Owners live abroad; everyone else is in India. */
+  examplePhone?: string;
 }
 
 /** Phone number, then a 6-digit code sent by SMS. */
-export function SignInScreen({ appTitle, signUpData }: Props) {
+export function SignInScreen({ appTitle, signUpData, examplePhone = '+91 90000 00000' }: Props) {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -20,7 +22,7 @@ export function SignInScreen({ appTitle, signUpData }: Props) {
   const sendCode = async () => {
     const e164 = toE164(phone);
     if (!e164) {
-      setError('Enter your mobile number with its country code, for example +1 415 555 0100.');
+      setError(`Enter your mobile number with its country code, for example ${examplePhone}.`);
       return;
     }
     setBusy(true);
@@ -71,7 +73,7 @@ export function SignInScreen({ appTitle, signUpData }: Props) {
             onChangeText={setPhone}
             keyboardType="phone-pad"
             autoComplete="tel"
-            placeholder="+1 415 555 0100"
+            placeholder={examplePhone}
           />
           <Button label="Send code" onPress={sendCode} busy={busy} disabled={phone.trim() === ''} />
         </>

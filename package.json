@@ -8,6 +8,7 @@
     "office": "pnpm --filter @nri/office dev",
     "owner": "pnpm --filter @nri/owner start",
     "tenant": "pnpm --filter @nri/tenant start",
-    "field": "pnpm --filter @nri/field start"
+    "field": "pnpm --filter @nri/field start",
+    "tenant:web": "pnpm --filter @nri/tenant exec expo export --platform web"
   }
 }

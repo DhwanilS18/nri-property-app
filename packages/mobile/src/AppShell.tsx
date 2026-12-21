@@ -32,7 +32,11 @@ export function AppShell({ app, appTitle, signUpData, children }: Props) {
       </View>
     );
   }
-  if (!session) return <SignInScreen appTitle={appTitle} signUpData={signUpData} />;
+  if (!session) {
+    return (
+      <SignInScreen appTitle={appTitle} signUpData={signUpData} examplePhone={app === 'owner' ? '+1 416 555 0100' : '+91 90000 00000'} />
+    );
+  }
   if (!profile || !canUseApp(app, profile.role)) {
     return (
       <View style={styles.center}>

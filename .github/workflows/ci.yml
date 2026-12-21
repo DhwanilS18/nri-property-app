@@ -62,3 +62,12 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
         run: npx expo export --platform android --output-dir /tmp/bundle
+      - name: Build the tenant web app (for tenants who won't install)
+        if: matrix.app == 'tenant'
+        working-directory: apps/tenant
+        env:
+          CI: '1'
+          EXPO_OFFLINE: '1'
+          EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+        run: npx expo export --platform web --output-dir /tmp/web
