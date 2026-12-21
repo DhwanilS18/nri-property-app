@@ -49,3 +49,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .inline-form input { flex: 1; min-width: 160px; }
 .inline-form input.short, input.num { flex: 0; min-width: 0; width: 110px; }
 tr.muted td { color: var(--muted); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.steps { padding-left: 20px; display: flex; flex-direction: column; gap: 16px; }
+.steps li { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.steps li.done { border-color: #b9dfc0; }
+.steps li.done > strong::after { content: ' ✓'; color: #1e7d32; }

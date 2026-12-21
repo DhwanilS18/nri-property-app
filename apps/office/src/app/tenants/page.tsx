@@ -41,7 +41,7 @@ export default function Tenants() {
         .select(
           'id, status, rent_offered_inr, created_at, applicant:profiles!applications_applicant_id_fkey(full_name, phone), property:properties(id, title, address_line), screenings(kind, status)',
         )
-        .in('status', ['applied', 'screening', 'shortlisted'])
+        .in('status', ['applied', 'screening', 'shortlisted', 'approved'])
         .order('created_at', { ascending: false })
         .then(({ data }) => setApps((data as unknown as Application[]) ?? []));
     } else {
@@ -87,7 +87,8 @@ export default function Tenants() {
               {apps.map((a) => (
                 <tr key={a.id}>
                   <td>
-                    {a.applicant?.full_name ?? '–'} <span className="muted">{a.applicant?.phone}</span>
+                    <Link href={`/applications/${a.id}`}>{a.applicant?.full_name ?? 'Applicant'}</Link>{' '}
+                    <span className="muted">{a.applicant?.phone}</span>
                   </td>
                   <td>{a.property && <Link href={`/properties/${a.property.id}`}>{a.property.title ?? a.property.address_line}</Link>}</td>
                   <td>{a.rent_offered_inr ? `₹${Number(a.rent_offered_inr).toLocaleString('en-IN')}` : '–'}</td>
@@ -119,7 +120,7 @@ export default function Tenants() {
             {tenancies.map((t) => (
               <tr key={t.id}>
                 <td>
-                  {t.tenant?.full_name ?? '–'} <span className="muted">{t.tenant?.phone}</span>
+                  <Link href={`/tenancies/${t.id}`}>{t.tenant?.full_name ?? 'Tenant'}</Link> <span className="muted">{t.tenant?.phone}</span>
                 </td>
                 <td>{t.property && <Link href={`/properties/${t.property.id}`}>{t.property.title ?? t.property.address_line}</Link>}</td>
                 <td>₹{Number(t.rent_inr).toLocaleString('en-IN')}</td>

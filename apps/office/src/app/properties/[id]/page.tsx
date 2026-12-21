@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { day, errorText, humanize } from '@/lib/format';
 import { ManagerPicker } from '@/components/ManagerPicker';
@@ -48,6 +48,7 @@ export default function PropertyDetail() {
   const [docCount, setDocCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const [invite, setInvite] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const db = getSupabase();
@@ -84,6 +85,27 @@ export default function PropertyDetail() {
     }
   };
 
+  const setStatus = async (status: string) => {
+    setError(null);
+    const { error: err } = await getSupabase().from('properties').update({ status }).eq('id', id);
+    if (err) setError(errorText(err));
+    else load();
+  };
+
+  const createInvite = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setError(null);
+    const { data: auth } = await getSupabase().auth.getUser();
+    const { data, error: err } = await getSupabase()
+      .from('tenant_invites')
+      .insert({ property_id: id, name: String(f.get('name') || '') || null, phone: String(f.get('phone') || '') || null, created_by: auth.user?.id })
+      .select('code')
+      .single();
+    if (err) setError(errorText(err));
+    else setInvite(data.code as string);
+  };
+
   if (!p) return <p>Loading…</p>;
 
   return (
@@ -111,7 +133,15 @@ export default function PropertyDetail() {
         <dt>Plan</dt>
         <dd>{humanize(p.plan)}</dd>
         <dt>Status</dt>
-        <dd>{humanize(p.status)}</dd>
+        <dd>
+          <select aria-label="Status" value={p.status} onChange={(e) => setStatus(e.target.value)}>
+            {['onboarding', 'vacant', 'listed', 'rented', 'offboarded'].map((st) => (
+              <option key={st} value={st}>
+                {humanize(st)}
+              </option>
+            ))}
+          </select>
+        </dd>
         <dt>Emergency limit</dt>
         <dd>₹{Number(p.emergency_limit_inr).toLocaleString('en-IN')}</dd>
         <dt>On file</dt>
@@ -126,6 +156,20 @@ export default function PropertyDetail() {
         {saved && <p className="good">{saved}</p>}
         {error && <p className="error">{error}</p>}
       </div>
+
+      <h2>Invite a tenant</h2>
+      <form className="card stack" onSubmit={createInvite}>
+        <span className="muted">After a showing, send the applicant a code. They enter it in the tenant app to apply.</span>
+        <input name="name" placeholder="Applicant's name" />
+        <input name="phone" placeholder="Applicant's phone" />
+        <button type="submit">Create invite code</button>
+        {invite && (
+          <p className="good">
+            Code <strong>{invite}</strong>, valid for 7 days. Message: &quot;Download the tenant app, sign in with your phone, and enter code {invite} to
+            apply.&quot;
+          </p>
+        )}
+      </form>
 
       <h2>Keys</h2>
       {keys.length === 0 ? (

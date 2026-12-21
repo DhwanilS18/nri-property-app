@@ -16,7 +16,7 @@ export default function Dashboard() {
     { label: 'Homes waiting for a manager', href: '/properties?filter=unassigned' },
     { label: 'Owners waiting for verification', href: '/owners?filter=in_review' },
     { label: 'Overdue jobs', href: '/jobs?filter=overdue' },
-    { label: 'Agreements due for renewal', href: '/properties' },
+    { label: 'Agreements due for renewal', href: '/compliance' },
     { label: 'Quotes waiting for owners', href: '/quotes' },
   ]);
 
