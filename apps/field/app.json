@@ -23,6 +23,23 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "scheme": "nrifield"
+    "scheme": "nrifield",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take dated photos of the property for the owner's report.",
+          "photosPermission": "Attach photos to a job.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Stamp each photo with where it was taken, so owners know it is their home."
+        }
+      ]
+    ]
   }
 }

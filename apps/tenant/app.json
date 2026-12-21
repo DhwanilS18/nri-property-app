@@ -23,6 +23,17 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "scheme": "nritenant"
+    "scheme": "nritenant",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take photos of a problem so your manager can see it.",
+          "photosPermission": "Attach photos of a problem to your repair request.",
+          "microphonePermission": false
+        }
+      ]
+    ]
   }
 }
