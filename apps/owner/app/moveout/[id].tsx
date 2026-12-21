@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { MoveOutReport, colors } from '@nri/mobile';
+import { RateJob } from '../../src/RateJob';
 
 /** O8: move-out photos next to move-in photos; approve or waive each deduction. */
 export default function MoveOut() {
@@ -12,6 +13,7 @@ export default function MoveOut() {
         only if the damage is more than normal wear.
       </Text>
       <MoveOutReport jobId={id} canDecide />
+      <RateJob jobId={id} />
     </ScrollView>
   );
 }

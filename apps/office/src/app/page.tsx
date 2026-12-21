@@ -4,6 +4,15 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 
+interface Kpi {
+  key: string;
+  label: string;
+  value: number | null;
+  unit: string;
+  target: string;
+  on_target: boolean | null;
+}
+
 interface Tile {
   label: string;
   href: string;
@@ -44,6 +53,58 @@ export default function Dashboard() {
           </Link>
         ))}
       </section>
+      <Kpis />
     </>
+  );
+}
+
+/** The ten numbers from the revenue plan that tell us whether the business works. */
+function Kpis() {
+  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [rows, setRows] = useState<Kpi[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getSupabase()
+      .rpc('kpis', { p_month: `${month}-01` })
+      .then(({ data, error: err }) => {
+        if (err) setError(err.message);
+        else setRows((data as Kpi[]) ?? []);
+      });
+  }, [month]);
+
+  const show = (k: Kpi) =>
+    k.value === null ? 'No data yet' : k.unit === '₹ a month' ? `₹${Number(k.value).toLocaleString('en-IN')} a month` : `${k.value}${k.unit === '%' ? '%' : ` ${k.unit}`}`;
+
+  return (
+    <section>
+      <h2>
+        KPIs for{' '}
+        <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} aria-label="KPI month" />
+      </h2>
+      {error && <p className="error">{error}</p>}
+      {rows && (
+        <table>
+          <thead>
+            <tr>
+              <th>KPI</th>
+              <th>This month</th>
+              <th>Target</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((k) => (
+              <tr key={k.key}>
+                <td>{k.label}</td>
+                <td>{show(k)}</td>
+                <td className="muted">{k.target}</td>
+                <td>{k.value === null || k.on_target === null ? '' : k.on_target ? '✓ On target' : <span className="bad">Below target</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
   );
 }

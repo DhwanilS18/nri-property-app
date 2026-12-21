@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, colors, getSupabase, signedUrl } from '@nri/mobile';
+import { RateJob } from '../../src/RateJob';
 
 interface Job {
   id: string;
@@ -93,6 +94,8 @@ export default function Report() {
         ))}
         {issues.length > 0 ? <Text style={s.muted}>Your manager will send a quote for anything that needs fixing.</Text> : null}
       </Card>
+
+      <RateJob jobId={job.id} />
 
       {rooms.map(([room, list]) => (
         <View key={room} style={{ gap: 8 }}>

@@ -22,4 +22,8 @@ create policy app_files_select_own_upload on storage.objects for select to authe
 revoke execute on all functions in schema public from public, anon;
 grant execute on all functions in schema public to authenticated;
 revoke execute on function public.notify(uuid, uuid, text, text, text, text) from authenticated;
-alter default privileges in schema public revoke execute on functions from public, anon;
+-- Functions added later start closed too (globally for PUBLIC, and Supabase's
+-- per-schema grant to anon).
+alter default privileges revoke execute on functions from public;
+alter default privileges in schema public revoke execute on functions from anon;
+alter default privileges in schema public grant execute on functions to authenticated;
