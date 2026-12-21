@@ -1,6 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import { getSupabase, uploadFile } from '@nri/mobile';
 
 export interface StampedPhoto {
   uri: string;
@@ -31,26 +30,4 @@ export async function takeStampedPhoto(): Promise<StampedPhoto | null> {
   }
   const a = shot.assets[0];
   return { uri: a.uri, mimeType: a.mimeType ?? 'image/jpeg', takenAt, latitude, longitude };
-}
-
-/** Uploads a stamped photo and records it against a job or repair. */
-export async function saveJobPhoto(
-  photo: StampedPhoto,
-  target: { propertyId: string; jobId?: string; repairRequestId?: string; phase: 'before' | 'after' | 'general'; room?: string },
-): Promise<void> {
-  const folder = target.jobId ? `jobs/${target.jobId}` : `repairs/${target.repairRequestId}`;
-  const path = `${target.propertyId}/${folder}/${target.phase}-${Date.now()}.jpg`;
-  await uploadFile('photos', path, photo.uri, photo.mimeType);
-  const { error } = await getSupabase().from('photos').insert({
-    property_id: target.propertyId,
-    job_id: target.jobId ?? null,
-    repair_request_id: target.repairRequestId ?? null,
-    phase: target.phase,
-    room: target.room ?? null,
-    storage_path: path,
-    taken_at: photo.takenAt,
-    latitude: photo.latitude,
-    longitude: photo.longitude,
-  });
-  if (error) throw error;
 }

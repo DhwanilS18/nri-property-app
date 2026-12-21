@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
 import { Card, colors, getSupabase, useProfile } from '@nri/mobile';
 import { cap, shortDay } from '../src/format';
+import { usePhotoQueue } from '../src/useQueue';
 
 interface Job {
   id: string;
@@ -35,6 +36,7 @@ export default function Today() {
   const [repairs, setRepairs] = useState<Repair[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
+  const waiting = usePhotoQueue();
 
   const load = useCallback(async () => {
     const db = getSupabase();
@@ -76,6 +78,13 @@ export default function Today() {
         />
       }
     >
+      {waiting > 0 ? (
+        <Card tone="warn">
+          <Text>
+            {waiting} photo{waiting === 1 ? '' : 's'} waiting to upload. They go up by themselves when there is signal.
+          </Text>
+        </Card>
+      ) : null}
       <Text style={s.section}>Repairs at your homes</Text>
       {repairs === null ? (
         <Text style={s.muted}>Loading…</Text>
@@ -122,15 +131,14 @@ export default function Today() {
                 {j.property?.title ?? j.property?.address_line}
                 {j.property?.area ? `, ${j.property.area}` : ''}
               </Text>
-              {j.type !== 'vendor_job' ? <Text style={s.muted}>Inspection checklists arrive in the next update.</Text> : null}
             </Card>
           );
-          return j.type === 'vendor_job' ? (
-            <Link key={j.id} href={`/job/${j.id}`} asChild>
+          return j.type === 'showing' ? (
+            <Pressable key={j.id}>{body}</Pressable>
+          ) : (
+            <Link key={j.id} href={j.type === 'vendor_job' ? `/job/${j.id}` : `/inspection/${j.id}`} asChild>
               <Pressable accessibilityRole="button">{body}</Pressable>
             </Link>
-          ) : (
-            <Pressable key={j.id}>{body}</Pressable>
           );
         })
       )}

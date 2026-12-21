@@ -2,7 +2,9 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, ErrorText, colors, getSupabase, signedUrl } from '@nri/mobile';
-import { saveJobPhoto, takeStampedPhoto } from '../../src/capture';
+import { takeStampedPhoto } from '../../src/capture';
+import { flushQueue, pendingFor, queuePhoto } from '../../src/queue';
+import { usePhotoQueue } from '../../src/useQueue';
 import { cap } from '../../src/format';
 
 interface Job {
@@ -27,6 +29,7 @@ export default function VendorJob() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const waiting = usePhotoQueue();
 
   const load = useCallback(async () => {
     const db = getSupabase();
@@ -70,11 +73,17 @@ export default function VendorJob() {
     act(phase, async () => {
       if (!job) return;
       const shot = await takeStampedPhoto();
-      if (shot) await saveJobPhoto(shot, { propertyId: job.property_id, jobId: job.id, phase });
+      if (shot) await queuePhoto(shot, { property_id: job.property_id, job_id: job.id, phase });
     });
 
   const setStatus = (status: 'in_progress' | 'done') =>
     act(status, async () => {
+      if (status === 'done') {
+        await flushQueue();
+        if (pendingFor((r) => r.job_id === id).length > 0) {
+          throw new Error('Some photos are still on the phone. Finish when you have signal.');
+        }
+      }
       const { error: err } = await getSupabase().from('jobs').update({ status }).eq('id', id);
       if (err) throw err;
       if (status === 'done') router.back();
@@ -82,8 +91,11 @@ export default function VendorJob() {
 
   if (!job) return <Text style={{ padding: 16 }}>Loading…</Text>;
 
+  const queued = pendingFor((r) => r.job_id === job.id);
   const before = photos.filter((p) => p.phase === 'before');
   const after = photos.filter((p) => p.phase === 'after');
+  const beforeCount = before.length + queued.filter((q) => q.row.phase === 'before').length;
+  const afterCount = after.length + queued.filter((q) => q.row.phase === 'after').length;
 
   return (
     <ScrollView contentContainerStyle={s.page}>
@@ -96,6 +108,13 @@ export default function VendorJob() {
         </Card>
       ) : null}
 
+      {waiting > 0 ? (
+        <Card tone="warn">
+          <Text>
+            {waiting} photo{waiting === 1 ? '' : 's'} saved on the phone, uploading when there is signal.
+          </Text>
+        </Card>
+      ) : null}
       <PhotoRow title="Before" photos={before} />
       <Button label="Take a before photo" kind="secondary" onPress={() => photo('before')} busy={busy === 'before'} />
 
@@ -109,9 +128,9 @@ export default function VendorJob() {
             label="Job finished"
             onPress={() => setStatus('done')}
             busy={busy === 'done'}
-            disabled={before.length === 0 || after.length === 0}
+            disabled={beforeCount === 0 || afterCount === 0}
           />
-          {before.length === 0 || after.length === 0 ? <Text style={s.muted}>Needs at least one before and one after photo.</Text> : null}
+          {beforeCount === 0 || afterCount === 0 ? <Text style={s.muted}>Needs at least one before and one after photo.</Text> : null}
         </>
       )}
       {job.status === 'done' && (

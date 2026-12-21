@@ -3,7 +3,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { sendQuote } from '@nri/shared';
 import { Button, Card, ErrorText, Field, colors, getSupabase, signedUrl, useProfile } from '@nri/mobile';
-import { saveJobPhoto, takeStampedPhoto } from '../../src/capture';
+import { takeStampedPhoto } from '../../src/capture';
+import { flushQueue, queuePhoto } from '../../src/queue';
 import { cap, inr } from '../../src/format';
 
 interface Repair {
@@ -142,7 +143,8 @@ export default function RepairScreen() {
       const shot = await takeStampedPhoto();
       if (!shot) return;
       setBusy('photo');
-      await saveJobPhoto(shot, { propertyId: repair.property_id, repairRequestId: repair.id, phase: 'before' });
+      await queuePhoto(shot, { property_id: repair.property_id, repair_request_id: repair.id, phase: 'before' });
+      await flushQueue();
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Photo upload failed.');
