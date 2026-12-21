@@ -45,3 +45,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .badge.verified { background: #e3f4e6; color: #1e7d32; }
 .badge.in_review { background: #fff4e0; color: #b25e00; }
 .badge.documents_needed { background: #f1f1f1; color: #555; }
+.inline-form { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.inline-form input { flex: 1; min-width: 160px; }
+.inline-form input.short, input.num { flex: 0; min-width: 0; width: 110px; }
+tr.muted td { color: var(--muted); }
