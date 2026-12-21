@@ -1,0 +1,8 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# One React for every app (Expo needs a single copy in a monorepo).
+overrides:
+  react: 19.3.0
+  react-dom: 19.3.0

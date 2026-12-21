@@ -1,0 +1,13 @@
+{
+  "name": "nri-property-app",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "typecheck": "pnpm -r --parallel run typecheck",
+    "test:db": "./scripts/test-db.sh",
+    "office": "pnpm --filter @nri/office dev",
+    "owner": "pnpm --filter @nri/owner start",
+    "tenant": "pnpm --filter @nri/tenant start",
+    "field": "pnpm --filter @nri/field start"
+  }
+}
