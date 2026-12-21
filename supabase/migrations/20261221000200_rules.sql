@@ -81,7 +81,7 @@ create trigger on_auth_user_created
 create or replace function public.guard_profile() returns trigger
 language plpgsql as $$
 begin
-  if public.is_trusted() then return new; end if;
+  if public.is_trusted() or current_setting('app.verification_reset', true) = 'on' then return new; end if;
   if new.role is distinct from old.role then
     raise exception 'Only an admin can change a role' using errcode = '42501';
   end if;

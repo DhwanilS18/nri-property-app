@@ -1,15 +1,24 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { canUseApp, type AppName, type Profile } from '@nri/shared';
 import { SignInScreen } from './SignInScreen';
 import { getSupabase } from './supabase';
 import { useSession } from './useSession';
 
+const ProfileContext = createContext<Profile | null>(null);
+
+/** The signed-in user's profile, inside AppShell. */
+export function useProfile(): Profile {
+  const p = useContext(ProfileContext);
+  if (!p) throw new Error('useProfile must be used inside AppShell');
+  return p;
+}
+
 interface Props {
   app: AppName;
   appTitle: string;
   signUpData?: Record<string, string>;
-  children: (profile: Profile) => ReactNode;
+  children: ReactNode | ((profile: Profile) => ReactNode);
 }
 
 /** Shows sign-in, then the app only if the user's role belongs in it. */
@@ -34,7 +43,11 @@ export function AppShell({ app, appTitle, signUpData, children }: Props) {
       </View>
     );
   }
-  return <>{children(profile)}</>;
+  return (
+    <ProfileContext.Provider value={profile}>
+      {typeof children === 'function' ? children(profile) : children}
+    </ProfileContext.Provider>
+  );
 }
 
 const styles = StyleSheet.create({

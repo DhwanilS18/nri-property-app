@@ -1,0 +1,19 @@
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { AppShell } from '@nri/mobile';
+
+export default function RootLayout() {
+  return (
+    <>
+      <AppShell app="owner" appTitle="Owner app">
+        <Stack screenOptions={{ headerTintColor: '#1f5fbf', contentStyle: { backgroundColor: '#f7f7f8' } }}>
+          <Stack.Screen name="index" options={{ title: 'My homes' }} />
+          <Stack.Screen name="verify" options={{ title: 'Your details' }} />
+          <Stack.Screen name="property/new" options={{ title: 'Add a property' }} />
+          <Stack.Screen name="property/[id]" options={{ title: 'Property' }} />
+        </Stack>
+      </AppShell>
+      <StatusBar style="dark" />
+    </>
+  );
+}

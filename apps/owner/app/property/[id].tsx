@@ -1,0 +1,117 @@
+import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Card, colors, getSupabase, signedUrl } from '@nri/mobile';
+import { PLAN_LABEL, STATUS_LABEL, type PropertyRow } from '../../src/types';
+
+interface Photo {
+  id: string;
+  storage_path: string;
+  room: string | null;
+  taken_at: string;
+}
+interface Job {
+  id: string;
+  type: string;
+  status: string;
+  due_on: string;
+}
+
+const NEXT_STEP: Record<string, string> = {
+  onboarding: 'Next: your manager visits, photographs every room and sends you the onboarding report.',
+  vacant: 'Your home is empty and checked every month.',
+  listed: 'We are showing your home to tenants. You will approve the tenant before anything is signed.',
+  rented: 'Your home is rented and inspected every quarter.',
+};
+
+export default function PropertyDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [p, setP] = useState<PropertyRow | null>(null);
+  const [photos, setPhotos] = useState<(Photo & { url: string | null })[]>([]);
+  const [jobs, setJobs] = useState<Job[]>([]);
+
+  const load = useCallback(async () => {
+    const db = getSupabase();
+    const [prop, ph, j] = await Promise.all([
+      db.from('properties').select('*, manager:profiles!properties_manager_id_fkey(full_name, phone)').eq('id', id).single(),
+      db.from('photos').select('id, storage_path, room, taken_at').eq('property_id', id).order('taken_at', { ascending: false }).limit(24),
+      db.from('jobs').select('id, type, status, due_on').eq('property_id', id).in('status', ['scheduled', 'in_progress']).order('due_on'),
+    ]);
+    setP(prop.data as unknown as PropertyRow);
+    setJobs((j.data as Job[]) ?? []);
+    const list = (ph.data as Photo[]) ?? [];
+    setPhotos(await Promise.all(list.map(async (x) => ({ ...x, url: await signedUrl('photos', x.storage_path) }))));
+  }, [id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  if (!p) return <Text style={s.loading}>Loading…</Text>;
+
+  return (
+    <ScrollView contentContainerStyle={s.page}>
+      <Stack.Screen options={{ title: p.title ?? 'Property' }} />
+      <Text style={s.title}>{p.title ?? p.address_line}</Text>
+      <Text style={s.muted}>
+        {p.address_line}, {p.area}, {p.city} {p.pincode ?? ''}
+      </Text>
+
+      <Card tone="info">
+        <Text style={s.bold}>{STATUS_LABEL[p.status] ?? p.status}</Text>
+        <Text>{NEXT_STEP[p.status] ?? ''}</Text>
+      </Card>
+
+      <Card>
+        <Text style={s.bold}>Your manager</Text>
+        <Text>{p.manager?.full_name ?? 'Our office is assigning a manager for your area.'}</Text>
+      </Card>
+
+      {jobs.length > 0 && (
+        <Card>
+          <Text style={s.bold}>Coming up</Text>
+          {jobs.map((j) => (
+            <Text key={j.id}>
+              {j.type.replaceAll('_', ' ')}: by {new Date(j.due_on).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+            </Text>
+          ))}
+        </Card>
+      )}
+
+      <Card>
+        <Text style={s.bold}>Details</Text>
+        <Text>
+          {p.property_type.replaceAll('_', ' ')}
+          {p.bedrooms ? ` · ${p.bedrooms} bedrooms` : ''}
+          {p.size_sqft ? ` · ${p.size_sqft} sq ft` : ''}
+        </Text>
+        {p.society_name ? <Text>{p.society_name}</Text> : null}
+        <Text>Plan: {p.plan ? PLAN_LABEL[p.plan] : 'Not chosen'}</Text>
+      </Card>
+
+      <Text style={s.section}>Photos</Text>
+      {photos.length === 0 ? (
+        <Text style={s.muted}>No photos yet.</Text>
+      ) : (
+        <View style={s.grid}>
+          {photos.map((ph) =>
+            ph.url ? <Image key={ph.id} source={{ uri: ph.url }} style={s.thumb} accessibilityLabel={ph.room ?? 'Property photo'} /> : null,
+          )}
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
+const s = StyleSheet.create({
+  page: { padding: 20, gap: 12, paddingBottom: 48 },
+  loading: { padding: 20 },
+  title: { fontSize: 24, fontWeight: '700' },
+  section: { fontSize: 18, fontWeight: '600', marginTop: 8 },
+  bold: { fontWeight: '600' },
+  muted: { color: colors.muted },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  thumb: { width: 104, height: 104, borderRadius: 8, backgroundColor: '#eee' },
+});

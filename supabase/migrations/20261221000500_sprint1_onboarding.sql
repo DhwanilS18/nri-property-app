@@ -55,6 +55,26 @@ begin
   return pr;
 end $$;
 
+-- A new ID or PAN upload goes back into review: it clears that document's
+-- check and any note asking the owner to fix it.
+create or replace function public.reset_verification_on_upload() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.profile_id is not null and new.kind in ('id_proof', 'pan') then
+    perform set_config('app.verification_reset', 'on', true);
+    update public.profiles
+       set verification_note = null,
+           id_verified_at = case when new.kind = 'id_proof' then null else id_verified_at end,
+           pan_verified_at = case when new.kind = 'pan' then null else pan_verified_at end
+     where id = new.profile_id;
+    perform set_config('app.verification_reset', 'off', true);
+  end if;
+  return null;
+end $$;
+
+create trigger reset_verification_on_upload after insert on public.documents
+  for each row execute function public.reset_verification_on_upload();
+
 -- ---------------------------------------------------------------------------
 -- O2: owners add their own property photos and say who holds the keys,
 -- while the property is still being onboarded.

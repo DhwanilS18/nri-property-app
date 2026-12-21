@@ -51,6 +51,16 @@ select test.ok((select status from public.owner_verification
                  where owner_id = '00000000-0000-0000-0000-0000000000a1') = 'verified',
                'the office verifies the owner');
 
+select test.act_as('00000000-0000-0000-0000-00000000000f');
+select public.verify_owner('00000000-0000-0000-0000-0000000000a1', false, 'PAN photo is blurred');
+select test.act_as('00000000-0000-0000-0000-0000000000a1');
+insert into public.documents (profile_id, kind, storage_path)
+values (auth.uid(), 'pan', 'profile/00000000-0000-0000-0000-0000000000a1/pan-2.jpg');
+select test.ok((select status = 'in_review' and verification_note is null from public.owner_verification),
+               'a new upload clears the office''s note and goes back into review');
+select test.act_as('00000000-0000-0000-0000-00000000000f');
+select public.verify_owner('00000000-0000-0000-0000-0000000000a1', true);
+
 -- O2: add property --------------------------------------------------------------
 select test.act_as('00000000-0000-0000-0000-0000000000a1');
 insert into public.properties (id, owner_id, address_line, area, property_type, bedrooms, size_sqft, plan)
