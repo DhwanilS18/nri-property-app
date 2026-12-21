@@ -201,6 +201,8 @@ select test.act_as('00000000-0000-0000-0000-00000000000f');
 insert into public.jobs (id, property_id, type, assignee_id, due_on)
 values ('60000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000001', 'quarterly_inspection',
         '00000000-0000-0000-0000-00000000000e', current_date - 1);
+-- Keep this test to one item (later migrations add template items).
+delete from public.checklist_items where job_id = '60000000-0000-0000-0000-000000000003';
 insert into public.checklist_items (id, job_id, room, item) values
   ('70000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000003', 'Kitchen', 'Taps and sink');
 select test.ok((select count(*) from public.overdue_jobs where id = '60000000-0000-0000-0000-000000000003') = 1,
