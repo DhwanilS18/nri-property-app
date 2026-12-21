@@ -88,3 +88,6 @@ select test.ok((select count(*) from public.profiles where id = '00000000-0000-0
 select test.act_as('00000000-0000-0000-0000-00000000000b');
 select test.ok((select count(*) from public.jobs where type = 'showing' and coalesce(notes, '') like '%+91981110%') = 0,
                'the owner does not see a lead''s phone on the showing');
+select test.act_as('00000000-0000-0000-0000-00000000000e');
+select test.ok((select count(*) from public.documents where kind = 'tax') = 0, 'managers do not see the owner''s tax papers');
+select test.ok((select count(*) from public.documents where kind = 'payment_proof') >= 1, 'managers see rent receipts');

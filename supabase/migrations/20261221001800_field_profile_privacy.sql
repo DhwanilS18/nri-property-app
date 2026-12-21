@@ -23,3 +23,17 @@ create policy profiles_select on public.profiles for select to authenticated usi
   or exists (select 1 from public.tenancies t join public.properties p on p.id = t.property_id
              where t.tenant_id = auth.uid() and p.manager_id = profiles.id)
 );
+
+-- Managers handle agreements, receipts and reports, not the owner's tax
+-- papers, invoices or ID documents.
+drop policy documents_select on public.documents;
+create policy documents_select on public.documents for select to authenticated using (
+  public.is_staff()
+  or uploaded_by = auth.uid()
+  or profile_id = auth.uid()
+  or (property_id is not null and public.owns_property(property_id))
+  or (property_id is not null and public.manages_property(property_id)
+      and kind not in ('tax', 'pan', 'id_proof', 'invoice'))
+  or (tenancy_id is not null and exists (select 1 from public.tenancies t
+                                         where t.id = documents.tenancy_id and t.tenant_id = auth.uid()))
+);
