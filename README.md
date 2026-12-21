@@ -17,6 +17,29 @@ Shared code lives in `packages/shared` (types, roles, API calls) and
 The build plan, sprint by sprint, is in the
 [build roadmap](https://claude.ai/artifact/3bGC1dkS4rubw8dfJYnZaC).
 
+## What each app does
+
+- **Owner app:** sign up and verify ID and PAN; add homes; choose the plan and an
+  emergency limit; approve or question repair quotes; inspection, move-in and
+  move-out reports with photos; choose a tenant from the shortlist and sign;
+  monthly statement (PDF); document vault; invoices with a pay link; chat with
+  the manager; rate each report.
+- **Tenant app** (also a web page): accept an invite and apply with ID; sign the
+  agreement; report repairs with photos; rent reminders, payment proof and TDS
+  help; give notice; see the move-out report and the deposit coming back.
+- **Field app:** today's jobs; repairs and quick quotes from the rate card;
+  vendor jobs with before and after photos; room-by-room inspections with
+  stamped photos that upload when there is signal; key log; showings; propose
+  deposit deductions; chat with owners.
+- **Office app:** dashboard with the ten KPIs; owners and verification;
+  properties and manager assignment; listings and leads; tenants, applications,
+  tenancies and compliance; jobs, quotes and vendors; rent; GST invoices;
+  messages; reports; team roles; import of pilot homes.
+
+Until the outside services are connected, the office records ID checks,
+background checks and signatures by hand, and notifications show in each app's
+updates list (push goes live with the sender function).
+
 ## The rules live in the database
 
 The MVP's acceptance criteria are enforced in `supabase/migrations`, so no app
@@ -33,7 +56,13 @@ can skip them:
   close without before and after photos.
 - Each role sees only its own rows (row-level security).
 
-`supabase/tests/10_rules_test.sql` checks each of these.
+- Rent, invoices, deductions and approvals follow fixed steps: tenants add proof,
+  the office confirms it; issued invoices are frozen; only the owner decides a
+  deposit deduction.
+- PAN numbers, owners' tax papers and leads' phone numbers stay with the people
+  who need them.
+
+`supabase/tests/` checks each of these (`pnpm test:db`).
 
 ## Run it
 
