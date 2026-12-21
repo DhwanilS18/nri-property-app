@@ -179,6 +179,12 @@ export default function Home() {
           ))}
         </>
       )}
+      {tenancy.status === 'active' && (
+        <Pressable onPress={() => router.push('/notice')} accessibilityRole="button">
+          <Text style={s.link}>Moving out? Give notice</Text>
+        </Pressable>
+      )}
+      {tenancy.status === 'notice' && <Text style={s.muted}>You have given notice. Your manager will book the move-out check with you.</Text>}
       <Pressable onPress={() => getSupabase().auth.signOut()}>
         <Text style={s.link}>Sign out</Text>
       </Pressable>

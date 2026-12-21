@@ -1,7 +1,7 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Button, Card, colors, getSupabase, signedUrl } from '@nri/mobile';
+import { Button, Card, Chips, colors, getSupabase, signedUrl } from '@nri/mobile';
 import { PLAN_LABEL, STATUS_LABEL, type PropertyRow } from '../../src/types';
 
 interface Photo {
@@ -100,6 +100,8 @@ export default function PropertyDetail() {
         <Text>Plan: {p.plan ? PLAN_LABEL[p.plan] : 'Not chosen'}</Text>
       </Card>
 
+      <EmergencyLimit propertyId={p.id} />
+
       <View style={s.buttons}>
         <View style={{ flex: 1 }}>
           <Button label="Statement" kind="secondary" onPress={() => router.push(`/statement/${p.id}`)} />
@@ -138,6 +140,42 @@ export default function PropertyDetail() {
         </View>
       )}
     </ScrollView>
+  );
+}
+
+const LIMITS = [
+  { value: '0', label: 'None' },
+  { value: '2000', label: '₹2,000' },
+  { value: '5000', label: '₹5,000' },
+  { value: '10000', label: '₹10,000' },
+] as const;
+
+/** O6: urgent repairs up to this amount start at once; the owner is told after. */
+function EmergencyLimit({ propertyId }: { propertyId: string }) {
+  const [limit, setLimit] = useState<string | null>(null);
+  useEffect(() => {
+    getSupabase()
+      .from('properties')
+      .select('emergency_limit_inr')
+      .eq('id', propertyId)
+      .single()
+      .then(({ data }) => setLimit(String(Number(data?.emergency_limit_inr ?? 0))));
+  }, [propertyId]);
+  const choose = async (v: string) => {
+    const before = limit;
+    setLimit(v);
+    const { error } = await getSupabase().from('properties').update({ emergency_limit_inr: Number(v) }).eq('id', propertyId);
+    if (error) setLimit(before);
+  };
+  if (limit === null) return null;
+  return (
+    <Card>
+      <Chips label="Emergency limit" options={LIMITS} value={(LIMITS.some((l) => l.value === limit) ? limit : null) as never} onChange={choose} />
+      <Text style={s.muted}>
+        For urgent problems like a burst pipe, your manager can start repairs up to this amount without waiting for you, and
+        sends you the bill and photos after.
+      </Text>
+    </Card>
   );
 }
 

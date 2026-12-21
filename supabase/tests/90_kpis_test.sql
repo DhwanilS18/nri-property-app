@@ -31,3 +31,34 @@ select test.ok((select listed_at is not null from public.properties where id = '
                'listing a home records when, for days to let');
 
 \echo 'KPI tests passed.'
+
+-- Owners cannot touch fees or signing stamps; they can set an emergency limit.
+set role authenticated;
+select test.act_as('00000000-0000-0000-0000-00000000000a');
+select test.fails($$update public.properties set home_care_fee_inr = 0 where id = '10000000-0000-0000-0000-000000000001'$$,
+                  'Only the office', 'owners cannot change their fee');
+select test.fails($$update public.properties set management_signed_at = now() where id = '10000000-0000-0000-0000-000000000001'$$,
+                  'Only the office', 'owners cannot mark the management agreement signed');
+update public.properties set emergency_limit_inr = 5000 where id = '10000000-0000-0000-0000-000000000001';
+select test.ok((select emergency_limit_inr from public.properties where id = '10000000-0000-0000-0000-000000000001') = 5000,
+               'owners set an emergency limit for urgent repairs');
+select test.fails($$update public.properties set emergency_limit_inr = 100000 where id = '10000000-0000-0000-0000-000000000001'$$,
+                  'between', 'the emergency limit has a ceiling');
+
+-- Field managers cannot reassign or move their jobs.
+select test.act_as('00000000-0000-0000-0000-00000000000e');
+select test.fails($$update public.jobs set due_on = due_on + 30 where assignee_id = auth.uid()$$, 'Ask the office',
+                  'a field manager cannot push back their own due dates');
+
+-- The tenant of …002 (Applicant Two, …d) gives notice; the move-out is booked.
+select test.act_as('00000000-0000-0000-0000-00000000000d');
+select test.fails($$select public.give_notice(current_date + 7)$$, 'one month', 'notice needs a month');
+select test.ok((select type = 'move_out' and due_on = current_date + 60 from public.give_notice(current_date + 60)),
+               'giving notice books the move-out check');
+select test.ok((select status = 'notice' and notice_given_on = current_date from public.tenancies
+                 where id = '20000000-0000-0000-0000-000000000002'), 'the tenancy is under notice');
+select test.fails($$select public.give_notice(current_date + 60)$$, 'No active tenancy', 'notice is given once');
+select test.act_as('00000000-0000-0000-0000-00000000000a');
+select test.ok((select count(*) from public.notifications where kind = 'tenant_notice') = 1, 'the owner hears about the notice');
+
+\echo 'Limits and notice tests passed.'
