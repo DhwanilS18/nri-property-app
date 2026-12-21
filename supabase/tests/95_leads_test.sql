@@ -91,3 +91,13 @@ select test.ok((select count(*) from public.jobs where type = 'showing' and coal
 select test.act_as('00000000-0000-0000-0000-00000000000e');
 select test.ok((select count(*) from public.documents where kind = 'tax') = 0, 'managers do not see the owner''s tax papers');
 select test.ok((select count(*) from public.documents where kind = 'payment_proof') >= 1, 'managers see rent receipts');
+
+-- PAN: only the owner and the office.
+select test.act_as('00000000-0000-0000-0000-0000000000a2');
+select test.fails($$select pan_number from public.profiles where id = '00000000-0000-0000-0000-0000000000a1'$$,
+                  'permission denied', 'a manager cannot read an owner''s PAN');
+select test.fails($$select public.owner_pan('00000000-0000-0000-0000-0000000000a1')$$, 'Only the office', 'nor through the office function');
+select test.act_as('00000000-0000-0000-0000-0000000000a1');
+select test.ok(public.my_pan() = 'ABCDE1234F', 'the owner reads their own PAN');
+select test.act_as('00000000-0000-0000-0000-00000000000f');
+select test.ok(public.owner_pan('00000000-0000-0000-0000-0000000000a1') = 'ABCDE1234F', 'the office reads it');

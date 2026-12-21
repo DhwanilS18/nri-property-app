@@ -40,14 +40,15 @@ export default function OwnerDetail() {
 
   const load = useCallback(async () => {
     const db = getSupabase();
-    const [v, p, d, pr] = await Promise.all([
+    const [v, p, d, pr, pan] = await Promise.all([
       db.from('owner_verification').select('*').eq('owner_id', id).single(),
-      db.from('profiles').select('phone, email, pan_number').eq('id', id).single(),
+      db.from('profiles').select('phone, email').eq('id', id).single(),
       db.from('documents').select('*').eq('profile_id', id).order('created_at', { ascending: false }),
       db.from('properties').select('id, title, address_line, area, status').eq('owner_id', id),
+      db.rpc('owner_pan', { p_owner: id }),
     ]);
     setOwner(v.data as Verification);
-    setContact(p.data);
+    setContact(p.data ? { ...p.data, pan_number: (pan.data as string | null) ?? null } : null);
     setDocs((d.data as Doc[]) ?? []);
     setProps((pr.data as PropertyRow[]) ?? []);
   }, [id]);

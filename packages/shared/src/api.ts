@@ -4,7 +4,11 @@ import type { Approval, ApprovalDecision, Profile, Quote } from './types';
 export async function getMyProfile(db: SupabaseClient): Promise<Profile | null> {
   const { data: auth } = await db.auth.getUser();
   if (!auth.user) return null;
-  const { data, error } = await db.from('profiles').select('*').eq('id', auth.user.id).single();
+  const { data, error } = await db
+    .from('profiles')
+    .select('id, role, full_name, phone, email, country, time_zone')
+    .eq('id', auth.user.id)
+    .single();
   if (error) throw error;
   return data as Profile;
 }

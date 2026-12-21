@@ -47,13 +47,14 @@ export default function Verify() {
 
   const loadStatus = async () => {
     const db = getSupabase();
-    const [{ data: v }, { data: p }] = await Promise.all([
+    const [{ data: v }, { data: p }, { data: myPan }] = await Promise.all([
       db.from('owner_verification').select('*').eq('owner_id', profile.id).maybeSingle(),
-      db.from('profiles').select('pan_number, full_name, email, country, time_zone').eq('id', profile.id).single(),
+      db.from('profiles').select('full_name, email, country, time_zone').eq('id', profile.id).single(),
+      db.rpc('my_pan'),
     ]);
     setStatus(v as OwnerVerification | null);
     if (p) {
-      setPan(p.pan_number ?? '');
+      setPan((myPan as string | null) ?? '');
       setName(p.full_name ?? '');
       setEmail(p.email ?? '');
       if (p.country) {
