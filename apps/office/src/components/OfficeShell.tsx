@@ -15,7 +15,9 @@ const NAV = [
   { href: '/', label: 'Dashboard' },
   { href: '/owners', label: 'Owners' },
   { href: '/properties', label: 'Properties' },
+  { href: '/tenants', label: 'Tenants' },
   { href: '/jobs', label: 'Jobs' },
+  { href: '/team', label: 'Team' },
 ];
 
 /** Signs office staff in and wraps every page with the navigation bar. */

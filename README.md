@@ -54,6 +54,15 @@ npx supabase db push
 
 Phone OTP sign-in needs an SMS provider (MSG91) configured in Supabase Auth.
 
+The first admin is set once in the Supabase SQL editor, after they sign in:
+
+```sql
+update public.profiles set role = 'admin' where email = 'founder@company.com';
+```
+
+After that, admins give field managers and office staff their roles on the
+office app's Team page.
+
 ## Placeholders to replace
 
 - Bundle ids `com.nriproperty.*` in each `app.json`, once the brand name is set.
