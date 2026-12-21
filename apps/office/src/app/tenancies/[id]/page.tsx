@@ -21,8 +21,9 @@ interface Tenancy {
   stamp_paid_at: string | null;
   police_registered_at: string | null;
   keys_handed_over_at: string | null;
+  notice_given_on: string | null;
   tenant: { full_name: string | null; phone: string | null } | null;
-  property: { title: string | null; address_line: string; owner_id: string } | null;
+  property: { title: string | null; address_line: string; owner_id: string; manager_id: string | null } | null;
 }
 interface Doc {
   id: string;
@@ -55,7 +56,7 @@ export default function TenancyPage() {
     const [tt, d] = await Promise.all([
       db
         .from('tenancies')
-        .select('*, tenant:profiles!tenancies_tenant_id_fkey(full_name, phone), property:properties(title, address_line, owner_id)')
+        .select('*, tenant:profiles!tenancies_tenant_id_fkey(full_name, phone), property:properties(title, address_line, owner_id, manager_id)')
         .eq('id', id)
         .single(),
       db.from('documents').select('id, kind, title, storage_path, created_at').eq('tenancy_id', id).order('created_at', { ascending: false }),
@@ -229,7 +230,122 @@ export default function TenancyPage() {
           )}
         </li>
       </ol>
+      {t.keys_handed_over_at && <Moves tenancyId={id} t={t} />}
       {error && <p className="error">{error}</p>}
     </>
+  );
+}
+
+interface MoveJob {
+  id: string;
+  type: 'move_in' | 'move_out';
+  status: string;
+  due_on: string;
+}
+interface Settlement {
+  deposit_inr: number;
+  approved_inr: number;
+  pending_inr: number;
+  refund_inr: number;
+}
+
+/** O8, office side: book the move-in and move-out visits, record notice, end the tenancy. */
+function Moves({ tenancyId, t }: { tenancyId: string; t: Tenancy }) {
+  const [jobs, setJobs] = useState<MoveJob[]>([]);
+  const [settlement, setSettlement] = useState<Settlement | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const db = getSupabase();
+    const [j, st] = await Promise.all([
+      db.from('jobs').select('id, type, status, due_on').eq('tenancy_id', tenancyId).in('type', ['move_in', 'move_out']).order('due_on'),
+      db.from('deposit_settlement').select('*').eq('tenancy_id', tenancyId).single(),
+    ]);
+    setJobs((j.data as MoveJob[]) ?? []);
+    setSettlement(st.data as Settlement);
+  }, [tenancyId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const act = async (fn: () => PromiseLike<{ error: unknown }>) => {
+    setMsg(null);
+    const { error } = await fn();
+    if (error) setMsg(errorText(error));
+    load();
+  };
+  const db = getSupabase();
+  const book = (type: 'move_in' | 'move_out', due: string) =>
+    act(() =>
+      db.from('jobs').insert({ property_id: t.property_id, tenancy_id: tenancyId, type, due_on: due, assignee_id: t.property?.manager_id ?? null }),
+    );
+  const moveIn = jobs.find((j) => j.type === 'move_in');
+  const moveOut = jobs.find((j) => j.type === 'move_out');
+
+  return (
+    <section>
+      <h2>Move-in, notice and move-out</h2>
+      <ul className="steps">
+        <li className={moveIn?.status === 'done' ? 'done' : ''}>
+          <strong>Move-in report</strong>{' '}
+          {moveIn ? (
+            <span className="muted">{humanize(moveIn.status)}, due {day(moveIn.due_on)}</span>
+          ) : (
+            <button onClick={() => book('move_in', new Date().toISOString().slice(0, 10))}>Book move-in inspection</button>
+          )}
+        </li>
+        <li className={t.notice_given_on ? 'done' : ''}>
+          <strong>Notice</strong>{' '}
+          {t.notice_given_on ? (
+            <span className="muted">given on {day(t.notice_given_on)}</span>
+          ) : (
+            <form
+              style={{ display: 'inline' }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const on = String(new FormData(e.currentTarget).get('on'));
+                act(() => db.from('tenancies').update({ notice_given_on: on, status: 'notice' }).eq('id', tenancyId));
+              }}
+            >
+              <input type="date" name="on" required aria-label="Notice date" /> <button type="submit">Record notice</button>
+            </form>
+          )}
+        </li>
+        <li className={moveOut?.status === 'done' ? 'done' : ''}>
+          <strong>Move-out report and deductions</strong>{' '}
+          {moveOut ? (
+            <span className="muted">{humanize(moveOut.status)}, due {day(moveOut.due_on)}</span>
+          ) : (
+            <button onClick={() => book('move_out', t.end_on)}>Book move-out inspection for {day(t.end_on)}</button>
+          )}
+          {settlement && moveOut?.status === 'done' && (
+            <p>
+              Deposit ₹{Number(settlement.deposit_inr).toLocaleString('en-IN')} · deducted ₹
+              {Number(settlement.approved_inr).toLocaleString('en-IN')}
+              {settlement.pending_inr > 0 ? ` · ₹${Number(settlement.pending_inr).toLocaleString('en-IN')} waiting for the owner` : ''} ·{' '}
+              <strong>return ₹{Number(settlement.refund_inr).toLocaleString('en-IN')}</strong>
+            </p>
+          )}
+        </li>
+        <li className={t.status === 'ended' ? 'done' : ''}>
+          <strong>End the tenancy</strong>{' '}
+          {t.status === 'ended' ? (
+            <span className="muted">Ended</span>
+          ) : (
+            <button
+              disabled={moveOut?.status !== 'done' || (settlement?.pending_inr ?? 0) > 0}
+              onClick={() => {
+                if (window.confirm('End this tenancy? Rent stops being tracked.'))
+                  act(() => db.from('tenancies').update({ status: 'ended' }).eq('id', tenancyId));
+              }}
+            >
+              End tenancy
+            </button>
+          )}
+        </li>
+      </ul>
+      {msg && <p className="error">{msg}</p>}
+    </section>
   );
 }

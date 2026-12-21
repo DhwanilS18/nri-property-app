@@ -1,7 +1,9 @@
+import * as Print from 'expo-print';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import * as Sharing from 'expo-sharing';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import { Button, Card, colors, getSupabase } from '@nri/mobile';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Button, Card, ErrorText, colors, getSupabase } from '@nri/mobile';
 import { inr } from '../../src/format';
 
 interface Line {
@@ -46,13 +48,42 @@ export default function Statement() {
   const counted = (lines ?? []).filter((l) => l.kind !== 'rent' || l.status === 'confirmed' || l.status === 'proof_uploaded');
   const net = counted.reduce((sum, l) => sum + Number(l.amount_inr), 0);
 
-  const share = () => {
-    const body = [
-      `${title}: statement for ${label}`,
-      ...(lines ?? []).map((l) => `${l.on_date ?? ''}  ${l.description}  ${inr(l.amount_inr)}`),
-      `Net: ${inr(net)}`,
-    ].join('\n');
-    Share.share({ message: body });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // O9: a PDF the owner can keep, forward to their CA or attach to a tax return.
+  const download = async () => {
+    setError(null);
+    setSaving(true);
+    try {
+      const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+      const rows = (lines ?? [])
+        .map(
+          (l) =>
+            `<tr><td>${l.on_date ?? ''}</td><td>${esc(KIND[l.kind])}</td><td>${esc(l.description)}${
+              l.kind === 'rent' && l.status !== 'confirmed' ? ' <em>(not yet confirmed)</em>' : ''
+            }</td><td class="n">${esc(inr(l.amount_inr))}</td></tr>`,
+        )
+        .join('');
+      const html = `<html><head><meta charset="utf-8"><style>
+        body{font-family:-apple-system,Roboto,Helvetica,sans-serif;padding:32px;color:#1b1b1b}
+        h1{font-size:20px;margin:0}p{color:#666;margin:4px 0 20px}
+        table{width:100%;border-collapse:collapse;font-size:13px}
+        th,td{text-align:left;padding:8px;border-bottom:1px solid #ddd}.n{text-align:right}
+        tfoot td{font-weight:700;border-top:2px solid #1b1b1b}
+      </style></head><body>
+        <h1>Monthly statement: ${esc(label)}</h1><p>${esc(title)}</p>
+        <table><thead><tr><th>Date</th><th>Type</th><th>Details</th><th class="n">Amount</th></tr></thead>
+        <tbody>${rows}</tbody><tfoot><tr><td colspan="3">Net for the month</td><td class="n">${esc(inr(net))}</td></tr></tfoot></table>
+        <p>Rent is paid by the tenant directly to your account. TDS deducted by the tenant appears in your Form 26AS.</p>
+      </body></html>`;
+      const { uri } = await Print.printToFileAsync({ html });
+      await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: `Statement ${label}` });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not make the PDF.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -102,7 +133,8 @@ export default function Statement() {
         </View>
         <Text style={s.muted}>Rent goes straight to your account. TDS shows as a credit in your Form 26AS.</Text>
       </Card>
-      <Button label="Share statement" kind="secondary" onPress={share} disabled={!lines?.length} />
+      <ErrorText>{error}</ErrorText>
+      <Button label="Download PDF" kind="secondary" onPress={download} busy={saving} disabled={!lines?.length} />
     </ScrollView>
   );
 }
