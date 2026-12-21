@@ -63,8 +63,36 @@ update public.profiles set role = 'admin' where email = 'founder@company.com';
 After that, admins give field managers and office staff their roles on the
 office app's Team page.
 
+### Going live checklist
+
+1. **Push notifications.** Deploy the sender and run it every minute:
+
+   ```sh
+   npx supabase functions deploy send-notifications --no-verify-jwt
+   ```
+
+   ```sql
+   create extension if not exists pg_net;
+   select cron.schedule('send-notifications', '* * * * *', $$
+     select net.http_post(
+       url := 'https://<ref>.supabase.co/functions/v1/send-notifications',
+       headers := jsonb_build_object('Authorization', 'Bearer ' || '<service role key>'))
+   $$);
+   ```
+
+   Each app registers its push token once `extra.eas.projectId` is set
+   (`npx eas-cli@latest init` in each app folder).
+2. **Scheduled jobs** (added by the migrations where pg_cron exists):
+   inspections daily at 06:00 IST, the rent cycle at 09:00 IST, fee invoices on
+   the 1st of each month.
+3. **Store builds.** In each app folder: `npx eas-cli@latest build --profile production`,
+   then `npx eas-cli@latest submit`. Use `--profile preview` for test phones.
+
 ## Placeholders to replace
 
 - Bundle ids `com.nriproperty.*` in each `app.json`, once the brand name is set.
+- `extra.eas.projectId` in each `app.json`, from `eas init`.
+- The e-sign and background-check providers: the office records results by hand
+  until they are chosen (`record_signature`, screenings).
 - Hand-written types in `packages/shared/src/types.ts`: regenerate with
   `npx supabase gen types typescript` after the project exists.

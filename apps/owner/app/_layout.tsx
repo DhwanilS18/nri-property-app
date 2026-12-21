@@ -1,11 +1,12 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { AppShell } from '@nri/mobile';
+import { AppShell, useProfile, usePush } from '@nri/mobile';
 
 export default function RootLayout() {
   return (
     <>
       <AppShell app="owner" appTitle="Owner app">
+        <Push />
         <Stack screenOptions={{ headerTintColor: '#1f5fbf', contentStyle: { backgroundColor: '#f7f7f8' } }}>
           <Stack.Screen name="index" options={{ title: 'My homes' }} />
           <Stack.Screen name="verify" options={{ title: 'Your details' }} />
@@ -26,4 +27,11 @@ export default function RootLayout() {
       <StatusBar style="dark" />
     </>
   );
+}
+
+/** Push notifications: registers this phone and opens the screen a tapped notification points to. */
+function Push() {
+  const me = useProfile();
+  usePush(me.id, (link) => router.push(link as never));
+  return null;
 }

@@ -33,7 +33,8 @@
           "photosPermission": "Attach photos of a problem to your repair request.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-notifications"
     ]
   }
 }

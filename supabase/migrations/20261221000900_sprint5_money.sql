@@ -85,7 +85,7 @@ begin
   select * into p from public.properties where id = t.property_id;
   if new.status = 'proof_uploaded' then
     perform public.notify(p.manager_id, p.id, 'rent_proof',
-      'Rent proof for ' || month, 'The office will check it against the owner''s bank statement.', '/rent');
+      'Rent proof for ' || month, 'The office will check it against the owner''s bank statement.', '/');
   elsif new.status = 'confirmed' then
     perform public.notify(p.owner_id, p.id, 'rent_confirmed',
       'Rent received for ' || month,
@@ -149,7 +149,7 @@ begin
       'Rent is overdue', 'Rent of ' || public.money(r.amount_inr) || ' was due on '
         || to_char(r.due_on, 'FMDD Mon') || '. Please pay and upload the receipt.', '/rent');
     perform public.notify(r.manager_id, r.property_id, 'rent_late',
-      'Rent is overdue', 'Due ' || to_char(r.due_on, 'FMDD Mon') || '. Call the tenant today.', '/rent');
+      'Rent is overdue', 'Due ' || to_char(r.due_on, 'FMDD Mon') || '. Call the tenant today.', '/');
     perform public.notify(r.owner_id, r.property_id, 'rent_late',
       'Rent for ' || to_char(r.period, 'FMMonth') || ' is late',
       'Your manager is following up with the tenant.', '/property/' || r.property_id);

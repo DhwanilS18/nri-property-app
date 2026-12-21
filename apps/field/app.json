@@ -39,7 +39,8 @@
         {
           "locationWhenInUsePermission": "Stamp each photo with where it was taken, so owners know it is their home."
         }
-      ]
+      ],
+      "expo-notifications"
     ]
   }
 }
