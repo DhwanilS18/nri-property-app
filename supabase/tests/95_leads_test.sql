@@ -45,3 +45,26 @@ select test.ok((select count(*) from public.vacancy_report where property_id = '
                'the vacancy report lists the empty home');
 select test.act_as('00000000-0000-0000-0000-00000000000b');
 select test.ok((select count(*) from public.manager_report) = 0, 'owners do not see the manager report');
+
+-- T5: TDS reminders for the tenant of an owner abroad (Owner One lives in the US).
+reset role;
+insert into public.rent_records (tenancy_id, period, due_on, amount_inr, tds_inr, status)
+values ('20000000-0000-0000-0000-000000000001', (date_trunc('month', current_date) - interval '1 month')::date,
+        (date_trunc('month', current_date) - interval '1 month')::date + 4, 22000, 6864, 'confirmed');
+set role authenticated;
+select test.act_as('00000000-0000-0000-0000-00000000000f');
+select test.ok(public.tds_reminders(date_trunc('month', current_date)::date + 5) = 0, 'TDS reminders go out on the 2nd only');
+select test.ok(public.tds_reminders(date_trunc('month', current_date)::date + 1) >= 1, 'TDS reminders go out on the 2nd');
+select test.ok(public.tds_reminders(date_trunc('month', current_date)::date + 1) = 0, 'and only once a month');
+select test.act_as('00000000-0000-0000-0000-00000000000c');
+select test.ok((select body from public.notifications where kind = 'tds_deposit') like 'Pay ₹6,864 with challan 281%',
+               'the tenant is told how much TDS to deposit');
+
+-- O12: an issued invoice can carry a payment link; a draft's amount is still frozen once issued.
+select test.act_as('00000000-0000-0000-0000-00000000000f');
+update public.invoices set payment_url = 'https://rzp.io/l/example' where status in ('issued', 'paid');
+select test.ok((select count(*) from public.invoices where payment_url is not null) >= 1, 'the office adds a payment link');
+select test.fails($$update public.invoices set payment_url = 'http://insecure.example' where status = 'paid'$$,
+                  'check constraint', 'payment links must be https');
+
+\echo 'TDS and payment link tests passed.'

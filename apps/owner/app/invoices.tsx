@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Card, colors, getSupabase } from '@nri/mobile';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Button, Card, colors, getSupabase } from '@nri/mobile';
 import { inr } from '../src/format';
 
 interface Invoice {
@@ -13,6 +13,7 @@ interface Invoice {
   status: 'issued' | 'paid' | 'void';
   issued_on: string;
   paid_on: string | null;
+  payment_url: string | null;
   property: { title: string | null; address_line: string } | null;
 }
 
@@ -23,7 +24,7 @@ export default function Invoices() {
   const load = useCallback(async () => {
     const { data } = await getSupabase()
       .from('invoices')
-      .select('id, number, description, amount_inr, gst_inr, status, issued_on, paid_on, property:properties(title, address_line)')
+      .select('id, number, description, amount_inr, gst_inr, status, issued_on, paid_on, payment_url, property:properties(title, address_line)')
       .order('issued_on', { ascending: false })
       .limit(50);
     setList((data as unknown as Invoice[]) ?? []);
@@ -43,7 +44,7 @@ export default function Invoices() {
       {unpaid.length > 0 && (
         <Card tone="warn">
           <Text style={s.bold}>To pay: {inr(due)}</Text>
-          <Text>Pay by bank transfer to the account on the invoice and quote the invoice number.</Text>
+          <Text>Pay by card with the Pay button, or by bank transfer quoting the invoice number.</Text>
         </Card>
       )}
       {list?.length === 0 && <Text style={s.muted}>No invoices yet.</Text>}
@@ -62,6 +63,7 @@ export default function Invoices() {
           <Text>
             {inr(i.amount_inr)} + GST {inr(i.gst_inr)} = <Text style={s.bold}>{inr(Number(i.amount_inr) + Number(i.gst_inr))}</Text>
           </Text>
+          {i.status === 'issued' && i.payment_url && <Button label="Pay by card" onPress={() => Linking.openURL(i.payment_url!)} />}
         </Card>
       ))}
     </ScrollView>

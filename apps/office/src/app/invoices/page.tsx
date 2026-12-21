@@ -16,6 +16,7 @@ interface Invoice {
   status: 'draft' | 'issued' | 'paid' | 'void';
   issued_on: string | null;
   paid_on: string | null;
+  payment_url: string | null;
   property: { id: string; title: string | null; address_line: string } | null;
   owner: { full_name: string | null } | null;
 }
@@ -37,7 +38,7 @@ export default function Invoices() {
   const load = useCallback(() => {
     let q = getSupabase()
       .from('invoices')
-      .select('id, number, kind, description, amount_inr, gst_inr, status, issued_on, paid_on, property:properties(id, title, address_line), owner:profiles!invoices_owner_id_fkey(full_name)')
+      .select('id, number, kind, description, amount_inr, gst_inr, status, issued_on, paid_on, payment_url, property:properties(id, title, address_line), owner:profiles!invoices_owner_id_fkey(full_name)')
       .order('created_at', { ascending: false })
       .limit(300);
     if (filter !== 'all') q = q.eq('status', filter);
@@ -146,6 +147,14 @@ export default function Invoices() {
                   {r.status === 'issued' && (
                     <>
                       <button onClick={() => act(() => db.from('invoices').update({ status: 'paid' }).eq('id', r.id))}>Mark paid</button>{' '}
+                      <button
+                        onClick={() => {
+                          const url = window.prompt('Payment link for the owner (https://…)', r.payment_url ?? '');
+                          if (url !== null) act(() => db.from('invoices').update({ payment_url: url.trim() || null }).eq('id', r.id));
+                        }}
+                      >
+                        {r.payment_url ? 'Change pay link' : 'Add pay link'}
+                      </button>{' '}
                       <button
                         onClick={() => {
                           if (window.confirm(`Cancel ${r.number}? This cannot be undone.`))
