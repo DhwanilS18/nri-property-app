@@ -1,6 +1,6 @@
-import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, colors, getSupabase, signedUrl } from '@nri/mobile';
 import { PLAN_LABEL, STATUS_LABEL, type PropertyRow } from '../../src/types';
 
@@ -29,14 +29,23 @@ export default function PropertyDetail() {
   const [p, setP] = useState<PropertyRow | null>(null);
   const [photos, setPhotos] = useState<(Photo & { url: string | null })[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [reports, setReports] = useState<(Job & { completed_at: string })[]>([]);
 
   const load = useCallback(async () => {
     const db = getSupabase();
-    const [prop, ph, j] = await Promise.all([
+    const [prop, ph, j, r] = await Promise.all([
       db.from('properties').select('*, manager:profiles!properties_manager_id_fkey(full_name, phone)').eq('id', id).single(),
       db.from('photos').select('id, storage_path, room, taken_at').eq('property_id', id).order('taken_at', { ascending: false }).limit(24),
       db.from('jobs').select('id, type, status, due_on').eq('property_id', id).in('status', ['scheduled', 'in_progress']).order('due_on'),
+      db
+        .from('jobs')
+        .select('id, type, status, due_on, completed_at')
+        .eq('property_id', id)
+        .eq('status', 'done')
+        .in('type', ['onboarding_inspection', 'quarterly_inspection', 'vacant_inspection', 'move_in', 'move_out'])
+        .order('completed_at', { ascending: false }),
     ]);
+    setReports((r.data as (Job & { completed_at: string })[]) ?? []);
     setP(prop.data as unknown as PropertyRow);
     setJobs((j.data as Job[]) ?? []);
     const list = (ph.data as Photo[]) ?? [];
@@ -90,6 +99,20 @@ export default function PropertyDetail() {
         {p.society_name ? <Text>{p.society_name}</Text> : null}
         <Text>Plan: {p.plan ? PLAN_LABEL[p.plan] : 'Not chosen'}</Text>
       </Card>
+
+      {reports.length > 0 && (
+        <>
+          <Text style={s.section}>Reports</Text>
+          {reports.map((r) => (
+            <Pressable key={r.id} onPress={() => router.push(`/report/${r.id}`)} accessibilityRole="button">
+              <Card>
+                <Text style={s.bold}>{r.type.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())}</Text>
+                <Text style={s.muted}>{new Date(r.completed_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
+              </Card>
+            </Pressable>
+          ))}
+        </>
+      )}
 
       <Text style={s.section}>Photos</Text>
       {photos.length === 0 ? (

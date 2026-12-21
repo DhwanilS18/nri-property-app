@@ -9,11 +9,12 @@ export default function Home() {
   const [verification, setVerification] = useState<OwnerVerification | null>(null);
   const [homes, setHomes] = useState<PropertyRow[] | null>(null);
   const [waiting, setWaiting] = useState(0);
+  const [unread, setUnread] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     const db = getSupabase();
-    const [v, p, w] = await Promise.all([
+    const [v, p, w, u] = await Promise.all([
       db.from('owner_verification').select('*').eq('owner_id', profile.id).maybeSingle(),
       db
         .from('properties')
@@ -21,7 +22,9 @@ export default function Home() {
         .eq('owner_id', profile.id)
         .order('created_at', { ascending: false }),
       db.from('quotes').select('*', { count: 'exact', head: true }).eq('status', 'sent'),
+      db.from('notifications').select('*', { count: 'exact', head: true }).is('read_at', null),
     ]);
+    setUnread(u.count ?? 0);
     setWaiting(w.count ?? 0);
     setVerification(v.data as OwnerVerification | null);
     setHomes((p.data as unknown as PropertyRow[]) ?? []);
@@ -100,6 +103,7 @@ export default function Home() {
       )}
 
       <Button label="Add a property" onPress={() => router.push('/property/new')} />
+      <Button label={unread > 0 ? `Updates (${unread} new)` : 'Updates'} kind="secondary" onPress={() => router.push('/inbox')} />
       <Pressable onPress={() => getSupabase().auth.signOut()}>
         <Text style={s.link}>Sign out</Text>
       </Pressable>
