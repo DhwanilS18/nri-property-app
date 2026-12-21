@@ -11,6 +11,7 @@ export default function RootLayout() {
           <Stack.Screen name="repair/new" options={{ title: 'Report a problem' }} />
           <Stack.Screen name="repair/[id]" options={{ title: 'Repair' }} />
           <Stack.Screen name="apply" options={{ title: 'Your application' }} />
+          <Stack.Screen name="rent" options={{ title: 'Rent' }} />
         </Stack>
       </AppShell>
       <StatusBar style="dark" />

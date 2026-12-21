@@ -1,7 +1,7 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Card, colors, getSupabase, signedUrl } from '@nri/mobile';
+import { Button, Card, colors, getSupabase, signedUrl } from '@nri/mobile';
 import { PLAN_LABEL, STATUS_LABEL, type PropertyRow } from '../../src/types';
 
 interface Photo {
@@ -100,6 +100,15 @@ export default function PropertyDetail() {
         <Text>Plan: {p.plan ? PLAN_LABEL[p.plan] : 'Not chosen'}</Text>
       </Card>
 
+      <View style={s.buttons}>
+        <View style={{ flex: 1 }}>
+          <Button label="Statement" kind="secondary" onPress={() => router.push(`/statement/${p.id}`)} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button label="Documents" kind="secondary" onPress={() => router.push(`/documents/${p.id}`)} />
+        </View>
+      </View>
+
       {reports.length > 0 && (
         <>
           <Text style={s.section}>Reports</Text>
@@ -135,6 +144,7 @@ const s = StyleSheet.create({
   section: { fontSize: 18, fontWeight: '600', marginTop: 8 },
   bold: { fontWeight: '600' },
   muted: { color: colors.muted },
+  buttons: { flexDirection: 'row', gap: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   thumb: { width: 104, height: 104, borderRadius: 8, backgroundColor: '#eee' },
 });

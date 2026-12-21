@@ -136,7 +136,12 @@ export default function Home() {
       {tenancy.status === 'draft' ? (
         <Text style={s.muted}>Once the agreement is signed and police registration is done, your manager hands over the keys.</Text>
       ) : (
-        <Button label="Report a problem" onPress={() => router.push('/repair/new')} />
+        <>
+          <Button label="Report a problem" onPress={() => router.push('/repair/new')} />
+          {tenancy.status !== 'signed' && (
+            <Button label="Rent: add payment proof" kind="secondary" onPress={() => router.push('/rent')} />
+          )}
+        </>
       )}
 
       <Text style={s.section}>Open repairs</Text>

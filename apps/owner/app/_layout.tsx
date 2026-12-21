@@ -16,6 +16,9 @@ export default function RootLayout() {
           <Stack.Screen name="report/[id]" options={{ title: 'Report' }} />
           <Stack.Screen name="inbox" options={{ title: 'Updates' }} />
           <Stack.Screen name="shortlist/[propertyId]" options={{ title: 'Choose your tenant' }} />
+          <Stack.Screen name="statement/[id]" options={{ title: 'Monthly statement' }} />
+          <Stack.Screen name="documents/[id]" options={{ title: 'Documents' }} />
+          <Stack.Screen name="invoices" options={{ title: 'Invoices' }} />
         </Stack>
       </AppShell>
       <StatusBar style="dark" />

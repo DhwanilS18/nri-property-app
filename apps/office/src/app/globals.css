@@ -54,3 +54,5 @@ tr.muted td { color: var(--muted); }
 .steps li { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
 .steps li.done { border-color: #b9dfc0; }
 .steps li.done > strong::after { content: ' ✓'; color: #1e7d32; }
+.notice { background: #e8f0fb; border: 1px solid #c4d7f2; border-radius: 8px; padding: 8px 12px; }
+td.bad { color: #b00020; font-weight: 600; }
