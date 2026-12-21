@@ -15,6 +15,7 @@ export default function RootLayout() {
           <Stack.Screen name="quote/[id]" options={{ title: 'Repair quote' }} />
           <Stack.Screen name="report/[id]" options={{ title: 'Report' }} />
           <Stack.Screen name="inbox" options={{ title: 'Updates' }} />
+          <Stack.Screen name="shortlist/[propertyId]" options={{ title: 'Choose your tenant' }} />
         </Stack>
       </AppShell>
       <StatusBar style="dark" />

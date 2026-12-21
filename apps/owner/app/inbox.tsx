@@ -35,7 +35,8 @@ export default function Inbox() {
   const open = async (n: Note) => {
     if (!n.read_at) await getSupabase().from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id);
     const link = n.link ?? '';
-    if (link.startsWith('/quote/') || link.startsWith('/report/')) router.push(link as never);
+    if (link.startsWith('/quote/') || link.startsWith('/report/') || link.startsWith('/shortlist/')) router.push(link as never);
+    else if (link.startsWith('/sign/')) router.push('/');
     else if (n.property_id) router.push(`/property/${n.property_id}`);
     else load();
   };

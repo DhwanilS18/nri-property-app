@@ -1,7 +1,7 @@
 import { Link, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Button, Card, colors, getSupabase, useProfile } from '@nri/mobile';
+import { Button, Card, PendingSignatures, colors, getSupabase, useProfile } from '@nri/mobile';
 import { STATUS_LABEL, type OwnerVerification, type PropertyRow } from '../src/types';
 
 export default function Home() {
@@ -10,11 +10,12 @@ export default function Home() {
   const [homes, setHomes] = useState<PropertyRow[] | null>(null);
   const [waiting, setWaiting] = useState(0);
   const [unread, setUnread] = useState(0);
+  const [shortlists, setShortlists] = useState<{ property_id: string }[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     const db = getSupabase();
-    const [v, p, w, u] = await Promise.all([
+    const [v, p, w, u, sl] = await Promise.all([
       db.from('owner_verification').select('*').eq('owner_id', profile.id).maybeSingle(),
       db
         .from('properties')
@@ -23,7 +24,9 @@ export default function Home() {
         .order('created_at', { ascending: false }),
       db.from('quotes').select('*', { count: 'exact', head: true }).eq('status', 'sent'),
       db.from('notifications').select('*', { count: 'exact', head: true }).is('read_at', null),
+      db.from('shortlist').select('property_id').eq('status', 'shortlisted'),
     ]);
+    setShortlists((sl.data as { property_id: string }[]) ?? []);
     setUnread(u.count ?? 0);
     setWaiting(w.count ?? 0);
     setVerification(v.data as OwnerVerification | null);
@@ -73,6 +76,18 @@ export default function Home() {
           </Card>
         </Pressable>
       )}
+
+      {[...new Set(shortlists.map((x) => x.property_id))].map((pid) => (
+        <Pressable key={pid} onPress={() => router.push(`/shortlist/${pid}`)} accessibilityRole="button">
+          <Card tone="warn">
+            <Text style={s.cardTitle}>A tenant is waiting for your approval</Text>
+            <Text style={s.muted}>
+              {homes?.find((h) => h.id === pid)?.title ?? homes?.find((h) => h.id === pid)?.address_line ?? 'Your home'}: ID and background checks done.
+            </Text>
+          </Card>
+        </Pressable>
+      ))}
+      <PendingSignatures refreshKey={refreshing} />
 
       <Text style={s.section}>My homes</Text>
       {homes === null ? (

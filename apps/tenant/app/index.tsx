@@ -1,7 +1,7 @@
 import { Link, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
-import { Button, Card, colors, getSupabase, useProfile } from '@nri/mobile';
+import { Button, Card, ErrorText, Field, PendingSignatures, colors, getSupabase, useProfile } from '@nri/mobile';
 import { REPAIR_STATUS } from '../src/status';
 
 interface Tenancy {
@@ -27,6 +27,10 @@ export default function Home() {
   const [tenancy, setTenancy] = useState<Tenancy | null | undefined>(undefined);
   const [repairs, setRepairs] = useState<Repair[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [application, setApplication] = useState<{ id: string; status: string } | null>(null);
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [joining, setJoining] = useState(false);
 
   const load = useCallback(async () => {
     const db = getSupabase();
@@ -34,11 +38,19 @@ export default function Home() {
       .from('tenancies')
       .select('id, property_id, rent_inr, rent_due_day, end_on, status, property:properties(title, address_line, area)')
       .eq('tenant_id', me.id)
-      .in('status', ['signed', 'active', 'notice'])
+      .in('status', ['draft', 'signed', 'active', 'notice'])
       .order('start_on', { ascending: false })
       .limit(1);
     const t = ((data as unknown as Tenancy[]) ?? [])[0] ?? null;
     setTenancy(t);
+    const { data: apps } = await db
+      .from('applications')
+      .select('id, status')
+      .eq('applicant_id', me.id)
+      .in('status', ['applied', 'screening', 'shortlisted', 'approved'])
+      .order('created_at', { ascending: false })
+      .limit(1);
+    setApplication(apps?.[0] ?? null);
     if (t) {
       const { data: r } = await db
         .from('repair_requests')
@@ -57,13 +69,34 @@ export default function Home() {
   );
 
   if (tenancy === undefined) return <Text style={{ padding: 20 }}>Loading…</Text>;
+  const join = async () => {
+    setCodeError(null);
+    setJoining(true);
+    const { error } = await getSupabase().rpc('accept_invite', { p_code: code.trim() });
+    setJoining(false);
+    if (error) setCodeError(error.message);
+    else router.push('/apply');
+  };
+
   if (tenancy === null) {
     return (
-      <ScrollView contentContainerStyle={s.page}>
-        <Card tone="info">
-          <Text style={s.bold}>Welcome</Text>
-          <Text>Your home will show here once your manager adds you to it. Ask them for your invite link.</Text>
-        </Card>
+      <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
+        {application ? (
+          <Pressable onPress={() => router.push('/apply')} accessibilityRole="button">
+            <Card tone="info">
+              <Text style={s.bold}>Your application</Text>
+              <Text>Tap to see where it is or update your details.</Text>
+            </Card>
+          </Pressable>
+        ) : (
+          <Card tone="info">
+            <Text style={s.bold}>Welcome</Text>
+            <Text>Enter the invite code your property manager sent you to apply for the home.</Text>
+            <Field label="Invite code" value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="AB12CD34" />
+            <ErrorText>{codeError}</ErrorText>
+            <Button label="Apply" onPress={join} busy={joining} disabled={code.trim().length < 6} />
+          </Card>
+        )}
         <Pressable onPress={() => getSupabase().auth.signOut()}>
           <Text style={s.link}>Sign out</Text>
         </Pressable>
@@ -88,8 +121,9 @@ export default function Home() {
         />
       }
     >
+      <PendingSignatures refreshKey={refreshing} />
       <Card>
-        <Text style={s.title}>{tenancy.property?.title ?? tenancy.property?.address_line}</Text>
+        <Text style={s.title}>{tenancy.property?.title ?? tenancy.property?.address_line ?? 'Your new home'}</Text>
         <Text style={s.muted}>{tenancy.property?.area}</Text>
         <Text>
           Rent ₹{Number(tenancy.rent_inr).toLocaleString('en-IN')} by the {ordinal(tenancy.rent_due_day)} of each month
@@ -99,7 +133,11 @@ export default function Home() {
         </Text>
       </Card>
 
-      <Button label="Report a problem" onPress={() => router.push('/repair/new')} />
+      {tenancy.status === 'draft' ? (
+        <Text style={s.muted}>Once the agreement is signed and police registration is done, your manager hands over the keys.</Text>
+      ) : (
+        <Button label="Report a problem" onPress={() => router.push('/repair/new')} />
+      )}
 
       <Text style={s.section}>Open repairs</Text>
       {open.length === 0 ? <Text style={s.muted}>Nothing open.</Text> : open.map((r) => <RepairRow key={r.id} r={r} />)}
