@@ -36,3 +36,12 @@ select test.ok((select invited = 1 from public.lead_funnel where property_id = '
                'the funnel counts the invite');
 
 \echo 'Leads tests passed.'
+
+-- A8 reports.
+select test.act_as('00000000-0000-0000-0000-00000000000f');
+select test.ok((select homes >= 1 from public.manager_report where manager_id = '00000000-0000-0000-0000-00000000000e'),
+               'the manager report counts each manager''s homes');
+select test.ok((select count(*) from public.vacancy_report where property_id = '10000000-0000-0000-0000-000000000002') = 1,
+               'the vacancy report lists the empty home');
+select test.act_as('00000000-0000-0000-0000-00000000000b');
+select test.ok((select count(*) from public.manager_report) = 0, 'owners do not see the manager report');
