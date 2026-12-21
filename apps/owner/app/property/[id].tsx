@@ -113,7 +113,11 @@ export default function PropertyDetail() {
         <>
           <Text style={s.section}>Reports</Text>
           {reports.map((r) => (
-            <Pressable key={r.id} onPress={() => router.push(`/report/${r.id}`)} accessibilityRole="button">
+            <Pressable
+              key={r.id}
+              onPress={() => router.push(r.type === 'move_out' ? `/moveout/${r.id}` : `/report/${r.id}`)}
+              accessibilityRole="button"
+            >
               <Card>
                 <Text style={s.bold}>{r.type.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())}</Text>
                 <Text style={s.muted}>{new Date(r.completed_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</Text>

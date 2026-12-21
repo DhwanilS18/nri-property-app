@@ -36,7 +36,8 @@ export default function Inbox() {
     if (!n.read_at) await getSupabase().from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id);
     const link = n.link ?? '';
     if (link.startsWith('/quote/') || link.startsWith('/report/') || link.startsWith('/shortlist/') ||
-      link.startsWith('/statement/') || link.startsWith('/property/') || link === '/invoices')
+      link.startsWith('/statement/') || link.startsWith('/property/') || link.startsWith('/moveout/') ||
+      link === '/invoices' || link === '/chat')
       router.push(link as never);
     else if (link.startsWith('/sign/')) router.push('/');
     else if (n.property_id) router.push(`/property/${n.property_id}`);

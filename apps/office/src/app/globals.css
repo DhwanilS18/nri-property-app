@@ -56,3 +56,10 @@ tr.muted td { color: var(--muted); }
 .steps li.done > strong::after { content: ' ✓'; color: #1e7d32; }
 .notice { background: #e8f0fb; border: 1px solid #c4d7f2; border-radius: 8px; padding: 8px 12px; }
 td.bad { color: #b00020; font-weight: 600; }
+.chat { display: flex; flex-direction: column; gap: 8px; max-width: 720px; margin-bottom: 16px; }
+.msg { padding: 8px 12px; border-radius: 12px; max-width: 80%; white-space: pre-wrap; }
+.msg.theirs { align-self: flex-start; background: #fff; border: 1px solid #ddd; }
+.msg.ours { align-self: flex-end; background: #e8f0fb; border: 1px solid #c4d7f2; }
+.msg .who { font-size: 12px; color: #666; margin-bottom: 2px; }
+.composer { display: flex; gap: 8px; max-width: 720px; align-items: flex-end; }
+.composer textarea { flex: 1; }

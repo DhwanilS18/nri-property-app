@@ -119,6 +119,7 @@ export default function Home() {
 
       <Button label="Add a property" onPress={() => router.push('/property/new')} />
       <Button label={unread > 0 ? `Updates (${unread} new)` : 'Updates'} kind="secondary" onPress={() => router.push('/inbox')} />
+      <Button label="Message your manager" kind="secondary" onPress={() => router.push('/chat')} />
       <Button label="Invoices" kind="secondary" onPress={() => router.push('/invoices')} />
       <Pressable onPress={() => getSupabase().auth.signOut()}>
         <Text style={s.link}>Sign out</Text>

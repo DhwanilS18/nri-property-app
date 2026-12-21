@@ -85,6 +85,11 @@ export default function Today() {
           </Text>
         </Card>
       ) : null}
+      <Link href="/chat" asChild>
+        <Pressable accessibilityRole="button">
+          <Text style={s.link}>Owner messages</Text>
+        </Pressable>
+      </Link>
       <Text style={s.section}>Repairs at your homes</Text>
       {repairs === null ? (
         <Text style={s.muted}>Loading…</Text>

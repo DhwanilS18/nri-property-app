@@ -145,9 +145,14 @@ export default function Inspection() {
       {job.status === 'scheduled' ? (
         <Button label="Start inspection" onPress={start} busy={busy === 'start'} />
       ) : job.status === 'done' ? (
-        <Card tone="info">
-          <Text>Submitted. The owner has the report.</Text>
-        </Card>
+        <>
+          <Card tone="info">
+            <Text>Submitted. The owner has the report.</Text>
+          </Card>
+          {job.type === 'move_out' && (
+            <Button label="Compare with move-in and propose deductions" onPress={() => router.push(`/moveout/${job.id}`)} />
+          )}
+        </>
       ) : null}
 
       {job.status === 'in_progress' &&

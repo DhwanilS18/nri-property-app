@@ -31,6 +31,7 @@ export default function Home() {
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
+  const [moveOut, setMoveOut] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const db = getSupabase();
@@ -51,6 +52,14 @@ export default function Home() {
       .order('created_at', { ascending: false })
       .limit(1);
     setApplication(apps?.[0] ?? null);
+    const { data: mo } = await db
+      .from('jobs')
+      .select('id')
+      .eq('type', 'move_out')
+      .eq('status', 'done')
+      .order('completed_at', { ascending: false })
+      .limit(1);
+    setMoveOut(mo?.[0]?.id ?? null);
     if (t) {
       const { data: r } = await db
         .from('repair_requests')
@@ -81,6 +90,14 @@ export default function Home() {
   if (tenancy === null) {
     return (
       <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
+        {moveOut && (
+          <Pressable onPress={() => router.push(`/moveout/${moveOut}`)} accessibilityRole="button">
+            <Card tone="info">
+              <Text style={s.bold}>Move-out report and deposit</Text>
+              <Text>See the photos and what comes back from your deposit.</Text>
+            </Card>
+          </Pressable>
+        )}
         {application ? (
           <Pressable onPress={() => router.push('/apply')} accessibilityRole="button">
             <Card tone="info">
@@ -122,6 +139,14 @@ export default function Home() {
       }
     >
       <PendingSignatures refreshKey={refreshing} />
+      {moveOut && (
+        <Pressable onPress={() => router.push(`/moveout/${moveOut}`)} accessibilityRole="button">
+          <Card tone="info">
+            <Text style={s.bold}>Move-out report and deposit</Text>
+            <Text>See the photos and what comes back from your deposit.</Text>
+          </Card>
+        </Pressable>
+      )}
       <Card>
         <Text style={s.title}>{tenancy.property?.title ?? tenancy.property?.address_line ?? 'Your new home'}</Text>
         <Text style={s.muted}>{tenancy.property?.area}</Text>
