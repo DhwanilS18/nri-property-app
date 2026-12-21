@@ -75,3 +75,13 @@ insert into auth.users (id, phone, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000f9', '14165550199', '{"full_name":"Plus Test"}');
 select test.ok((select phone from public.profiles where id = '00000000-0000-0000-0000-0000000000f9') = '+14165550199',
                'phones are stored with their + in profiles');
+
+-- Field managers see only the people they work with.
+set role authenticated;
+select test.act_as('00000000-0000-0000-0000-00000000000e');
+select test.ok((select count(*) from public.profiles where id = '00000000-0000-0000-0000-00000000000a') = 1,
+               'a field manager sees the owner of a home they manage');
+select test.ok((select count(*) from public.profiles where id = '00000000-0000-0000-0000-0000000000c1') = 0,
+               'a field manager does not see tenants of homes they do not manage');
+select test.ok((select count(*) from public.profiles where id = '00000000-0000-0000-0000-00000000000f') = 1,
+               'a field manager sees the office staff');
